@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Cero Filas - Seguimiento</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body { background-color: white !important; }
+            body * { visibility: hidden; }
+            #modalFicha, #modalFicha * { visibility: visible; }
+            #modalFicha {
+                position: absolute; left: 0; top: 0; width: 100%;
+                box-shadow: none !important; border: none !important;
+                background-color: white !important;
+            }
+            .no-print { display: none !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        /* Para truncar el texto de observaciones en la tabla de forma elegante */
+        .truncate-2-lines {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8 font-sans relative text-gray-800">
+
+    <div class="max-w-screen-2xl mx-auto grid grid-cols-1 xl:grid-cols-4 gap-6 print:hidden">
+        
+        <div class="xl:col-span-1 bg-white p-6 md:p-8 rounded-xl shadow-lg border-t-8 border-red-900 h-fit" id="contenedorFormulario">
+            <div class="text-center mb-8">
+                <img src="logo.png" alt="Logo" class="mx-auto h-20 object-contain drop-shadow-sm mb-3">
+                <h2 id="formTitle" class="text-2xl font-bold text-red-900 tracking-tight">Nuevo Registro</h2>
+                <p class="text-gray-500 text-xs font-semibold uppercase tracking-wider mt-1">SEDES LA PAZ / SUISD (MICITA)</p>
+            </div>
+
+            <form id="registroForm" class="space-y-5 text-sm">
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Establecimiento</label>
+                    <select id="establecimiento" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors">
+                        <option value="">Seleccione...</option>
+                        <option value="Instituto Nacional del Tórax">Inst. Nacional del Tórax</option>
+                        <option value="Instituto Nacional de Oftalmología">Inst. Nacional de Oftalmología</option>
+                        <option value="Hospital de la Mujer">Hospital de la Mujer</option>
+                        <option value="Hospital La Portada">Hospital La Portada</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Fecha</label>
+                        <input type="date" id="fecha" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Hora</label>
+                        <input type="time" id="hora" value="09:00" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Nº Usuarios</label>
+                        <input type="number" id="numero_usuarios" min="0" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Nº Referencias</label>
+                        <input type="number" id="numero_referencias" min="0" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors" placeholder="0">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Estado</label>
+                    <select id="estado" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors">
+                        <option value="Completado">Completado</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Con Observaciones">Con Observaciones</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Observaciones</label>
+                    <textarea id="observaciones" rows="3" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-900 focus:ring-red-900 bg-gray-50 p-2.5 border transition-colors" placeholder="Detalles de la gestión..."></textarea>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <button type="submit" id="btnSubmit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-md text-sm font-bold text-white bg-red-900 hover:bg-red-950 transition-all">
+                        Guardar Actividad
+                    </button>
+                    <button type="button" id="btnCancelarEdicion" onclick="cancelarEdicion()" class="hidden w-full flex justify-center py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-bold text-gray-700 bg-white hover:bg-gray-50 transition-all">
+                        Cancelar Edición
+                    </button>
+                </div>
+
+                <div id="mensajeExito" class="hidden text-center text-sm font-bold text-green-700 bg-green-50 p-2 rounded border border-green-200">
+                    ✓ Operación exitosa
+                </div>
+            </form>
+        </div>
+
+        <div class="xl:col-span-3 bg-white p-6 md:p-8 rounded-xl shadow-lg border-t-8 border-gray-900 flex flex-col h-full overflow-hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 tracking-tight">Historial de Visitas</h2>
+                    <p class="text-sm text-gray-500">Detalle general de los registros sincronizados</p>
+                </div>
+                <button onclick="cargarDatos()" class="text-sm bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-md flex items-center border border-gray-300 transition-colors shadow-sm">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Actualizar
+                </button>
+            </div>
+
+            <div class="overflow-x-auto flex-grow rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-4 text-left font-bold text-gray-700 uppercase tracking-wider text-xs">Fecha</th>
+                            <th class="px-4 py-4 text-left font-bold text-gray-700 uppercase tracking-wider text-xs">Establecimiento</th>
+                            <th class="px-4 py-4 text-center font-bold text-gray-700 uppercase tracking-wider text-xs hidden lg:table-cell">Usr.</th>
+                            <th class="px-4 py-4 text-center font-bold text-gray-700 uppercase tracking-wider text-xs hidden lg:table-cell">Ref.</th>
+                            <th class="px-4 py-4 text-left font-bold text-gray-700 uppercase tracking-wider text-xs hidden xl:table-cell">Observaciones</th>
+                            <th class="px-4 py-4 text-center font-bold text-gray-700 uppercase tracking-wider text-xs hidden sm:table-cell">Estado</th>
+                            <th class="px-4 py-4 text-center font-bold text-gray-700 uppercase tracking-wider text-xs">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaDatos" class="bg-white divide-y divide-gray-200">
+                        <tr><td colspan="7" class="px-6 py-12 text-center text-gray-500 font-medium animate-pulse">Cargando registros...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="fondoModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-75 z-40 backdrop-blur-sm transition-opacity"></div>
+    
+    <div id="modalFicha" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6 print:p-0 print:block overflow-y-auto">
+        <div class="bg-white w-full max-w-3xl rounded-xl shadow-2xl overflow-hidden print:shadow-none print:max-w-full print:rounded-none modal-enter my-auto border print:border-none">
+            
+            <div class="border-b-4 border-red-900 p-8 flex flex-col sm:flex-row justify-between items-center bg-white print:p-6">
+                <img src="logo.png" alt="Logo" class="h-16 md:h-20 object-contain mb-4 sm:mb-0 order-2 sm:order-1">
+                <div class="text-center sm:text-right order-1 sm:order-2">
+                    <h2 class="text-2xl font-black text-gray-900 uppercase tracking-tight">Ficha de Tecnica</h2>
+                    <p class="text-sm font-bold text-red-900 mt-1 uppercase tracking-widest">SEDES LA PAZ - SUISD</p>
+                    <p class="text-xs text-gray-500 font-medium mt-1">Implementación Sistema Cero Filas - 2026</p>
+                </div>
+            </div>
+
+            <div class="p-8 space-y-8 text-sm text-gray-800 print:p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-b-2 border-gray-100 pb-6">
+                    <div>
+                        <p class="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Establecimiento de Salud</p>
+                        <p id="ficha-lugar" class="font-black text-xl text-gray-900"></p>
+                    </div>
+                    <div class="md:text-right">
+                        <p class="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Estado de la Visita</p>
+                        <p id="ficha-estado" class="font-bold text-sm inline-block px-4 py-1.5 rounded border mt-1"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6 border-b-2 border-gray-100 pb-6">
+                    <div>
+                        <p class="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Fecha Programada</p>
+                        <p id="ficha-fecha" class="font-bold text-base text-gray-800"></p>
+                    </div>
+                    <div>
+                        <p class="text-gray-400 text-xs font-bold uppercase tracking-wider mb-1">Hora de Registro</p>
+                        <p id="ficha-hora" class="font-bold text-base text-gray-800"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6 pb-2">
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                        <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Cuentas de Usuario Creadas</p>
+                        <p id="ficha-usuarios" class="text-3xl font-black text-red-900"></p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+                        <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Citas / Referencias Gestionadas</p>
+                        <p id="ficha-referencias" class="text-3xl font-black text-red-900"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Detalle de Actividades y Observaciones</p>
+                    <div id="ficha-observaciones" class="bg-white p-5 rounded-lg border-2 border-gray-100 min-h-[120px] whitespace-pre-wrap text-justify leading-relaxed text-gray-700 font-medium">
+                    </div>
+                </div>
+
+                <div class="pt-16 pb-8 flex justify-center mt-8">
+                    <div class="text-center w-64 border-t-2 border-gray-800 pt-3">
+                        <p class="font-bold text-sm text-gray-900 uppercase">Sello y Firma del Encargado</p>
+                        <p class="text-xs text-gray-500 mt-1 font-medium">Unidad SUISD - SEDES LA PAZ</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 px-8 py-5 border-t border-gray-200 flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-4 no-print">
+                <button onclick="cerrarFicha()" class="w-full sm:w-auto px-6 py-2.5 bg-white border-2 border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors font-bold text-sm shadow-sm">
+                    Cerrar Vista
+                </button>
+                <button onclick="imprimirFichaPDF()" class="w-full sm:w-auto px-6 py-2.5 bg-red-900 border border-transparent rounded-md text-white hover:bg-red-950 transition-colors font-bold text-sm shadow-sm flex items-center justify-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    Imprimir / PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzAxhXsG0HhnneV0w_nB2hu5aweTxplG1Gaz2ComW3yWPNGMyDh8Cqp1kkHrC5DD5AqGA/exec'; 
+        let datosGlobales = [];
+        let filaEnEdicion = null;
+
+        // ====== FUNCIONES DE CONVERSIÓN DE FECHAS ======
+        
+        // Convierte a DD/MM/YYYY para mostrar al usuario
+        function formatoFechaVista(fecha) {
+            if(!fecha) return '';
+            // Si viene en formato YYYY-MM-DD
+            if(fecha.includes('-')) {
+                const partes = fecha.split('-');
+                if(partes[0].length === 4) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+            }
+            // Si viene en formato D/M/YYYY o DD/MM/YYYY (de Google Sheets directo)
+            if(fecha.includes('/')) {
+                const partes = fecha.split('/');
+                if(partes[2].length === 4) {
+                    return `${partes[0].padStart(2, '0')}/${partes[1].padStart(2, '0')}/${partes[2]}`;
+                }
+            }
+            return fecha;
+        }
+
+        // Convierte a YYYY-MM-DD para inyectar en el <input type="date"> al editar
+        function formatoFechaInput(fecha) {
+            if(!fecha) return '';
+            if(fecha.includes('/')) {
+                const partes = fecha.split('/');
+                if(partes.length === 3 && partes[2].length === 4) {
+                    return `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
+                }
+            }
+            if(fecha.includes('-')) return fecha;
+            return fecha;
+        }
+
+        // ===============================================
+
+        async function cargarDatos() {
+            const tabla = document.getElementById('tablaDatos');
+            tabla.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-gray-500 font-medium animate-pulse">Sincronizando...</td></tr>';
+            
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const data = await response.json();
+                
+                tabla.innerHTML = ''; 
+                if(data.length === 0) {
+                    tabla.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-gray-500 font-medium">No existen registros.</td></tr>';
+                    return;
+                }
+
+                datosGlobales = data.reverse(); 
+
+                datosGlobales.forEach((row, index) => {
+                    let colorEstado = 'bg-gray-100 text-gray-800 border-gray-200';
+                    if(row.estado === 'Completado') colorEstado = 'bg-green-50 text-green-800 border-green-200';
+                    if(row.estado === 'Con Observaciones') colorEstado = 'bg-yellow-50 text-yellow-800 border-yellow-200';
+                    if(row.estado === 'Pendiente') colorEstado = 'bg-red-50 text-red-800 border-red-200';
+
+                    // Aplicar formato de fecha DD/MM/YYYY
+                    const fechaVisual = formatoFechaVista(row.fecha);
+                    
+                    // Manejo de la observación truncada para la tabla
+                    const obsVista = row.observaciones ? row.observaciones : '-';
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-red-50 transition-colors border-b border-gray-100 last:border-0';
+                    
+                    tr.innerHTML = `
+                        <td class="px-4 py-3 whitespace-nowrap text-gray-900 font-medium">${fechaVisual} <br><span class="text-xs text-gray-500">${row.hora}</span></td>
+                        <td class="px-4 py-3 font-bold text-gray-900">${row.establecimiento}</td>
+                        <td class="px-4 py-3 text-center hidden lg:table-cell font-bold text-gray-700">${row.numero_usuarios || '0'}</td>
+                        <td class="px-4 py-3 text-center hidden lg:table-cell font-bold text-gray-700">${row.numero_referencias || '0'}</td>
+                        <td class="px-4 py-3 hidden xl:table-cell text-gray-600 text-xs max-w-[200px]" title="${obsVista}">
+                            <div class="truncate-2-lines">${obsVista}</div>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-center hidden sm:table-cell">
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-bold rounded-full border ${colorEstado}">${row.estado}</span>
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-center space-x-2">
+                            <button onclick="abrirFicha(${index})" class="text-red-900 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded text-xs font-bold transition-colors border border-red-200">
+                                Ficha
+                            </button>
+                            <button onclick="editarRegistro(${index})" class="text-gray-700 bg-gray-100 hover:bg-gray-200 px-2 py-1.5 rounded transition-colors border border-gray-300" title="Editar">
+                                ✏️
+                            </button>
+                        </td>
+                    `;
+                    tabla.appendChild(tr);
+                });
+            } catch (error) {
+                tabla.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-red-700 font-bold">Error de conexión.</td></tr>';
+            }
+        }
+
+        function editarRegistro(index) {
+            const registro = datosGlobales[index];
+            filaEnEdicion = registro.rowId; 
+
+            document.getElementById('establecimiento').value = registro.establecimiento;
+            // Usamos la función para devolver el formato al <input type="date">
+            document.getElementById('fecha').value = formatoFechaInput(registro.fecha);
+            document.getElementById('hora').value = registro.hora.substring(0,5); 
+            document.getElementById('numero_usuarios').value = registro.numero_usuarios;
+            document.getElementById('numero_referencias').value = registro.numero_referencias;
+            document.getElementById('estado').value = registro.estado;
+            document.getElementById('observaciones').value = registro.observaciones;
+
+            document.getElementById('formTitle').innerText = 'Editar Registro';
+            const btn = document.getElementById('btnSubmit');
+            btn.innerHTML = 'Actualizar Actividad';
+            btn.classList.replace('bg-red-900', 'bg-gray-800');
+            btn.classList.replace('hover:bg-red-950', 'hover:bg-gray-900');
+            
+            document.getElementById('btnCancelarEdicion').classList.remove('hidden');
+            document.getElementById('contenedorFormulario').scrollIntoView({behavior: 'smooth'});
+        }
+
+        function cancelarEdicion() {
+            filaEnEdicion = null;
+            document.getElementById('registroForm').reset();
+            
+            document.getElementById('formTitle').innerText = 'Nuevo Registro';
+            const btn = document.getElementById('btnSubmit');
+            btn.innerHTML = 'Guardar Actividad';
+            btn.classList.replace('bg-gray-800', 'bg-red-900');
+            btn.classList.replace('hover:bg-gray-900', 'hover:bg-red-950');
+            
+            document.getElementById('btnCancelarEdicion').classList.add('hidden');
+        }
+
+        function imprimirFichaPDF() {
+            const tituloOriginal = document.title;
+            document.title = "Ficha tecnica"; 
+            window.print(); 
+            document.title = tituloOriginal; 
+        }
+
+        function abrirFicha(index) {
+            const registro = datosGlobales[index];
+            document.getElementById('ficha-lugar').innerText = registro.establecimiento;
+            
+            // Aplicar formato de fecha DD/MM/YYYY a la Ficha Técnica
+            document.getElementById('ficha-fecha').innerText = formatoFechaVista(registro.fecha);
+            
+            document.getElementById('ficha-hora').innerText = registro.hora;
+            document.getElementById('ficha-usuarios').innerText = registro.numero_usuarios || '0';
+            document.getElementById('ficha-referencias').innerText = registro.numero_referencias || '0';
+            document.getElementById('ficha-observaciones').innerText = registro.observaciones ? registro.observaciones : "Sin observaciones registradas.";
+            
+            const estadoEl = document.getElementById('ficha-estado');
+            estadoEl.innerText = registro.estado;
+            
+            let colorFicha = 'bg-gray-100 text-gray-800 border-gray-300';
+            if(registro.estado === 'Completado') colorFicha = 'bg-green-50 text-green-800 border-green-300';
+            if(registro.estado === 'Con Observaciones') colorFicha = 'bg-yellow-50 text-yellow-800 border-yellow-300';
+            if(registro.estado === 'Pendiente') colorFicha = 'bg-red-50 text-red-800 border-red-300';
+            estadoEl.className = `font-bold text-sm inline-block px-4 py-1.5 rounded border mt-1 ${colorFicha}`;
+
+            document.getElementById('modalFicha').classList.remove('hidden');
+            document.getElementById('fondoModal').classList.remove('hidden');
+        }
+
+        function cerrarFicha() {
+            document.getElementById('modalFicha').classList.add('hidden');
+            document.getElementById('fondoModal').classList.add('hidden');
+        }
+
+        window.onload = cargarDatos;
+
+        document.getElementById('registroForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btnSubmit = document.getElementById('btnSubmit');
+            const mensajeExito = document.getElementById('mensajeExito');
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = 'Procesando...';
+
+            const payload = {
+                action: filaEnEdicion ? 'edit' : 'create',
+                rowId: filaEnEdicion,
+                establecimiento: document.getElementById('establecimiento').value,
+                // Al enviar, el <input type="date"> nativo captura el valor en YYYY-MM-DD
+                fecha: document.getElementById('fecha').value,
+                hora: document.getElementById('hora').value,
+                estado: document.getElementById('estado').value,
+                numero_usuarios: document.getElementById('numero_usuarios').value,
+                numero_referencias: document.getElementById('numero_referencias').value,
+                observaciones: document.getElementById('observaciones').value
+            };
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                
+                cancelarEdicion(); 
+                mensajeExito.classList.remove('hidden');
+                setTimeout(() => mensajeExito.classList.add('hidden'), 3000);
+                cargarDatos();
+            } catch (error) {
+                alert('Hubo un error al guardar. Verifica tu conexión.');
+            } finally {
+                btnSubmit.disabled = false;
+                if(!filaEnEdicion) btnSubmit.innerHTML = 'Guardar Actividad';
+            }
+        });
+    </script>
+</body>
+</html>
